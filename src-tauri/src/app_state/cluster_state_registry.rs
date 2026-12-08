@@ -94,6 +94,11 @@ impl ClusterStateRegistry {
             .ok_or_else(|| BackendError::IncompleteClusterDiscovery(context_source.to_owned()))
     }
 
+    /// Drops the state for a cluster, so the next connection starts from scratch.
+    pub fn forget(&self, context_source: &KubeContextSource) {
+        self.clusters.write().unwrap().remove(context_source);
+    }
+
     /// Registers (or replaces) the state for a cluster and returns the shared handle.
     pub fn manage(&self, state: ClusterState) -> Arc<ClusterState> {
         let state = Arc::new(state);

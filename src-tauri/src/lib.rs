@@ -7,6 +7,7 @@ mod cluster_profiles;
 mod frontend_commands;
 mod frontend_types;
 mod internal;
+mod kubeconfig_providers;
 mod logging;
 mod panic_handler;
 mod persistence;
@@ -22,6 +23,7 @@ use tracing::info;
 use crate::{
     app_state::{ClusterStateRegistry, ManagedState},
     cluster_profiles::ClusterProfileRegistry,
+    kubeconfig_providers::KubeconfigProviders,
     persistence::repository::Repository,
     scripting::scripts_provider::ScriptsProvider,
 };
@@ -48,12 +50,24 @@ pub fn run() {
             app.manage(ScriptsProvider::build(app_handle.clone()));
             app.manage(Repository::build(app_handle.clone()));
             app.manage(ClusterProfileService::build(app.handle().clone()));
+            app.manage(KubeconfigProviders::build(app_handle.clone()));
             app.manage({
                 let cluster_profile_registry = ClusterProfileRegistry::build(app_handle.clone());
                 cluster_profile_registry.ensure_default_profile().unwrap();
                 cluster_profile_registry.scan_profiles();
                 cluster_profile_registry
             });
+
+            {
+                use crate::app_state::ManagerExt;
+
+                // Re-run all saved kubeconfig providers so that provider changes take effect
+                let providers =
+                    std::sync::Arc::clone(&ManagerExt::state::<KubeconfigProviders>(&app_handle));
+                let scripts_provider =
+                    std::sync::Arc::clone(&ManagerExt::state::<ScriptsProvider>(&app_handle));
+                spawn(providers.initialize(scripts_provider));
+            }
 
             app.listen("frontend-onbeforeunload", move |_event| {
                 let app_handle = app_handle.clone();
@@ -92,7 +106,12 @@ pub fn run() {
             crate::cluster_discovery::get_apiserver_gitversion,
             crate::resource_menu::create_resource_menustack,
             crate::resource_menu::drop_resource_menustack,
-            crate::resource_menu::call_menustack_action
+            crate::resource_menu::call_menustack_action,
+            crate::kubeconfig_providers::list_kubeconfig_providers,
+            crate::kubeconfig_providers::list_kubeconfig_provider_instances,
+            crate::kubeconfig_providers::add_kubeconfig_provider_instance,
+            crate::kubeconfig_providers::remove_kubeconfig_provider_instance,
+            crate::kubeconfig_providers::refresh_kubeconfig_provider_instance
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

@@ -1,3 +1,4 @@
+import { Dropdown, MenuProps } from 'antd';
 import { CSSProperties, forwardRef, ReactNode } from 'react';
 import StatusBox from '../StatusBox';
 import styles from './styles.module.css';
@@ -13,6 +14,8 @@ export interface ClusterCardProps {
     onClick?: () => void,
     onAuxClick?: () => void,
     onSettingsClicked?: () => void,
+    /** Shows a menu when the settings button is clicked. Takes precedence over `onSettingsClicked`. */
+    settingsMenu?: MenuProps,
     style?: CSSProperties,
     inert?: boolean,
     error?: boolean
@@ -27,6 +30,7 @@ const ClusterCard = forwardRef<HTMLDivElement, ClusterCardProps>(function Cluste
         onClick,
         onAuxClick,
         onSettingsClicked,
+        settingsMenu,
         style,
         inert,
         error = false
@@ -40,7 +44,13 @@ const ClusterCard = forwardRef<HTMLDivElement, ClusterCardProps>(function Cluste
                     <code className={styles.clusterVersion}>{clusterVersion}</code>
                 </div>
                 {
-                    onSettingsClicked && (
+                    settingsMenu ? (
+                        <div className={styles.buttonArea}>
+                            <Dropdown menu={settingsMenu} trigger={['click']}>
+                                <button className={styles.settingsButton}>⚙️</button>
+                            </Dropdown>
+                        </div>
+                    ) : onSettingsClicked && (
                         <div className={styles.buttonArea}>
                             <button className={styles.settingsButton} onClick={onSettingsClicked}>⚙️</button>
                         </div>

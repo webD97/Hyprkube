@@ -23,12 +23,14 @@ type FrontendTriggerPickNamespace = { tabId: string, namespace: string };
 
 export interface ClusterViewProps {
     contextSource: KubeContextSource,
+    /** Display name of the cluster; defaults to the context name */
+    title?: string,
     preSelectedGvk?: Gvk,
     preSelectedNamespace?: string,
     preSelectedNamespaceLocked?: boolean
 }
 
-const ClusterView: React.FC<ClusterViewProps> = ({ contextSource, preSelectedGvk, preSelectedNamespace, preSelectedNamespaceLocked }) => {
+const ClusterView: React.FC<ClusterViewProps> = ({ contextSource, title, preSelectedGvk, preSelectedNamespace, preSelectedNamespaceLocked }) => {
     const clusterProfiles = useClusterProfiles();
     const [activeGvk, setActiveGvk] = useState<Gvk | undefined>(preSelectedGvk);
     const [bottomTabs, activeBottomTab, pushBottomTab, removeBottomTab, setActiveBottomTab] = useTabs();
@@ -50,7 +52,7 @@ const ClusterView: React.FC<ClusterViewProps> = ({ contextSource, preSelectedGvk
         setMeta(tabIdentifier, (meta) => ({ ...meta, icon: '🌍' }));
     }, [setMeta, tabIdentifier]);
 
-    const { discovery, lastError: discoveryError } = useClusterDiscovery(contextSource.source, contextSource.context, {
+    const { discovery, lastError: discoveryError } = useClusterDiscovery(contextSource, {
         onStart: onClusterDiscoveryStarted,
         onFinished: onClusterDiscoveryFinished,
     });
@@ -77,8 +79,8 @@ const ClusterView: React.FC<ClusterViewProps> = ({ contextSource, preSelectedGvk
         } else if (target === '_blank') {
             switchTab(
                 pushTab(
-                    { icon: '🌍', title: capitalizeFirstLetter(contextSource.context), subtitle: makeTabSubtitle(discovery, gvk, currentNamespace), keepAlive: true },
-                    () => <ClusterView preSelectedNamespace={currentNamespace} preSelectedNamespaceLocked={namespaceLocked} contextSource={contextSource} preSelectedGvk={gvk} />
+                    { icon: '🌍', title: title ?? capitalizeFirstLetter(contextSource.context), subtitle: makeTabSubtitle(discovery, gvk, currentNamespace), keepAlive: true },
+                    () => <ClusterView preSelectedNamespace={currentNamespace} preSelectedNamespaceLocked={namespaceLocked} contextSource={contextSource} title={title} preSelectedGvk={gvk} />
                 )
             );
         }

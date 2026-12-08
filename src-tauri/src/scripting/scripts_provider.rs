@@ -7,6 +7,7 @@ use crate::app_state::ManagedState;
 
 const DIR_NAME_MENUS: &str = "menus";
 const DIR_NAME_PRESENTATIONS: &str = "presentations";
+const DIR_NAME_KUBECONFIG_PROVIDERS: &str = "kubeconfig-providers";
 
 /// A ScriptType determines which capabilties are available in the scripting engine
 /// at runtime. This avoids unexpected side-effects of poorly-written scripts.
@@ -17,6 +18,9 @@ pub enum ScriptType {
 
     // A script that provides a custom column-based presentation of a Kubernetes resource
     Presentation,
+
+    /// A script that turns user input into kubeconfigs
+    KubeconfigProvider,
 }
 
 pub struct ScriptsProvider {
@@ -87,6 +91,7 @@ impl ScriptsProvider {
         match script_type {
             ScriptType::Menu => package_path.push(DIR_NAME_MENUS),
             ScriptType::Presentation => package_path.push(DIR_NAME_PRESENTATIONS),
+            ScriptType::KubeconfigProvider => package_path.push(DIR_NAME_KUBECONFIG_PROVIDERS),
         }
 
         let result = ScanDir::files().read(&package_path, |iter| {

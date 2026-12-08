@@ -1,5 +1,6 @@
 import { Channel, invoke } from "@tauri-apps/api/core";
 import { useEffect, useState } from "react";
+import { KubeContextSource } from "../useContextDiscovery";
 
 export type ClusterDiscovery = {
     discovery: DiscoveryResult,
@@ -38,11 +39,16 @@ export type UseClusterDiscoveryOptions = {
     onFinished?: () => void
 }
 
-export function useClusterDiscovery(source: string | null, context: string | null, { onStart, onFinished }: UseClusterDiscoveryOptions): ClusterDiscovery {
+export function useClusterDiscovery(contextSource: KubeContextSource | null, { onStart, onFinished }: UseClusterDiscoveryOptions): ClusterDiscovery {
+    const provider = contextSource?.provider ?? null;
+    const source = contextSource?.source ?? null;
+    const context = contextSource?.context ?? null;
+
     const [discovery, setDiscovery] = useState<DiscoveryResult>({ gvks: {} });
     const [lastError, setLastError] = useState<string>();
 
     useEffect(() => {
+        if (provider === null) return;
         if (source === null) return;
         if (context === null) return;
 
@@ -97,7 +103,7 @@ export function useClusterDiscovery(source: string | null, context: string | nul
         };
 
         onStart?.();
-        invoke<void>('connect_cluster', { channel, contextSource: { provider: 'file', source, context } })
+        invoke<void>('connect_cluster', { channel, contextSource: { provider, source, context } })
             .catch((e) => {
                 if (e === 'BackgroundTaskRejected') return;
                 setLastError(e as unknown as string);
@@ -106,7 +112,7 @@ export function useClusterDiscovery(source: string | null, context: string | nul
         return () => {
             void invoke('cleanup_channel', { channel });
         };
-    }, [context, onFinished, onStart, source]);
+    }, [context, onFinished, onStart, provider, source]);
 
     return {
         discovery, lastError

@@ -18,6 +18,7 @@ use crate::{
         InflightDiscovery,
     },
     frontend_commands::KubeContextSource,
+    kubeconfig_providers::{KubeconfigProviders, CONTEXT_SOURCE_PROVIDER},
     persistence::{
         apiserver_version_cache_service::{ApiserverVersionCacheService, CachedApiserverVersion},
         discovery_cache_service::DiscoveryCacheService,
@@ -111,7 +112,7 @@ pub async fn connect_cluster(
 
         tracing::info!("Starting discovery for cluster {}", context_source);
 
-        let client = make_client(&context_source).await?;
+        let client = make_client(&app, &context_source).await?;
 
         let resource_presentation_facade = ResourcePresentationFacade::new(app.clone());
         resource_presentation_facade.evaluate(&scripts_provider)?;
@@ -133,7 +134,7 @@ pub async fn connect_cluster(
         // Cached part
         tracing::info!("Serving cached resources");
         let discovery_cache =
-            DiscoveryCacheService::new(&context_source.context, Arc::clone(&repository));
+            DiscoveryCacheService::new(&context_source.cache_key(), Arc::clone(&repository));
 
         let previously_cached = discovery_cache.read_cache().unwrap_or_else(|e| {
             tracing::error!("Failed to read on-disk discovery cache: {e}");
@@ -149,7 +150,7 @@ pub async fn connect_cluster(
         tracing::info!("Performing live-discovery against cluster");
 
         let version_cache =
-            ApiserverVersionCacheService::new(&context_source.context, Arc::clone(&repository));
+            ApiserverVersionCacheService::new(&context_source.cache_key(), Arc::clone(&repository));
         let version_client = client.clone();
 
         let discovery_fut = async move {
@@ -261,21 +262,26 @@ pub async fn get_apiserver_gitversion(
     crate::internal::tracing::set_span_request_id();
 
     let repository = Arc::clone(&app.state::<Repository>());
-    let service = ApiserverVersionCacheService::new(&context_source.context, repository);
+    let service = ApiserverVersionCacheService::new(&context_source.cache_key(), repository);
 
     service.read().map_err(|e| e.to_string())
 }
 
-async fn make_client(context_source: &KubeContextSource) -> anyhow::Result<kube::Client> {
-    if context_source.provider != "file" {
-        anyhow::bail!(
-            "Unsupported kubeconfig provider: {}",
-            context_source.provider
-        );
-    }
-
+async fn make_client(
+    app: &tauri::AppHandle,
+    context_source: &KubeContextSource,
+) -> anyhow::Result<kube::Client> {
     let context_name = &context_source.context;
-    let kubeconfig = Kubeconfig::read_from(&context_source.source)?;
+
+    let kubeconfig = match context_source.provider.as_str() {
+        "file" => Kubeconfig::read_from(&context_source.source)?,
+        CONTEXT_SOURCE_PROVIDER => {
+            let providers = Arc::clone(&app.state::<KubeconfigProviders>());
+            providers.wait_ready().await;
+            providers.kubeconfig_for(context_source)?
+        }
+        provider => anyhow::bail!("Unsupported kubeconfig provider: {provider}"),
+    };
 
     let options = &KubeConfigOptions {
         context: Some(context_name.clone()),

@@ -12,6 +12,20 @@ pub struct KubeContextSource {
     pub context: String,
 }
 
+impl KubeContextSource {
+    /// Key for per-cluster persisted data such as caches.
+    ///
+    /// File-based contexts keep using the bare context name for compatibility with existing
+    /// caches. Other sources may produce the same context name more than once (and may change
+    /// it between runs), so they are keyed by their source instead.
+    pub fn cache_key(&self) -> String {
+        match self.provider.as_str() {
+            "file" => self.context.clone(),
+            provider => format!("{provider}-{}", self.source),
+        }
+    }
+}
+
 impl std::fmt::Display for KubeContextSource {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(f, "{}://{}#{}", self.provider, self.source, self.context)

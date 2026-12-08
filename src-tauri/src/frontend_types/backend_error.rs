@@ -1,6 +1,7 @@
 use crate::{
     app_state::Rejected,
     frontend_commands::KubeContextSource,
+    kubeconfig_providers::KubeconfigProvidersError,
     persistence::discovery_cache_service,
     scripting::{
         resource_context_menu_facade::ResourceContextMenuError,
@@ -36,6 +37,9 @@ pub enum BackendError {
 
     #[error(transparent)]
     ResourcePresentationError(#[from] ResourcePresentationError),
+
+    #[error(transparent)]
+    KubeconfigProviders(#[from] KubeconfigProvidersError),
 
     #[error("{0}")]
     Generic(String),

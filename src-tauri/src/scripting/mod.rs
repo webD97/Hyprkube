@@ -1,3 +1,4 @@
+pub mod kubeconfig_provider_facade;
 pub mod modules;
 pub mod resource_context_menu;
 pub mod resource_context_menu_facade;

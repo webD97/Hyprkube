@@ -24,3 +24,8 @@
     flex: 0 0 calc((100% - 2 * 1.5em) / 3);
     max-width: 33%;
 }
+.actions {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 1em;
+}
