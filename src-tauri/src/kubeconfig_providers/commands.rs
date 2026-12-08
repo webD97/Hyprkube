@@ -3,7 +3,9 @@ use std::sync::Arc;
 use crate::{
     app_state::ManagerExt as _,
     frontend_types::BackendError,
-    kubeconfig_providers::{FrontendProviderInstance, KubeconfigProviders},
+    kubeconfig_providers::{
+        builtins::FrontendBuiltinSource, FrontendProviderInstance, KubeconfigProviders,
+    },
     scripting::{kubeconfig_provider_facade::ProviderDescriptor, types::form_widgets::FormValues},
 };
 
@@ -30,7 +32,34 @@ pub async fn list_kubeconfig_provider_instances(
     let providers = Arc::clone(&app.state::<KubeconfigProviders>());
     providers.wait_ready().await;
 
-    Ok(providers.list_instances())
+    // Native providers read files
+    tokio::task::spawn_blocking(move || providers.list_instances())
+        .await
+        .map_err(|e| BackendError::Generic(format!("provider task failed: {e}")))
+}
+
+#[tauri::command]
+#[tracing::instrument(skip_all, fields(request_id = tracing::field::Empty))]
+pub async fn list_builtin_kubeconfig_sources(
+    app: tauri::AppHandle,
+) -> Result<Vec<FrontendBuiltinSource>, BackendError> {
+    crate::internal::tracing::set_span_request_id();
+
+    Ok(app.state::<KubeconfigProviders>().list_builtin_sources())
+}
+
+#[tauri::command]
+#[tracing::instrument(skip_all, fields(request_id = tracing::field::Empty))]
+pub async fn set_builtin_kubeconfig_source_enabled(
+    app: tauri::AppHandle,
+    id: String,
+    enabled: bool,
+) -> Result<(), BackendError> {
+    crate::internal::tracing::set_span_request_id();
+
+    Ok(app
+        .state::<KubeconfigProviders>()
+        .set_builtin_source_enabled(&id, enabled)?)
 }
 
 #[tauri::command]

@@ -97,6 +97,15 @@ impl TryFrom<rhai::Dynamic> for FormWidget {
 pub struct FormValues(BTreeMap<String, serde_json::Value>);
 
 impl FormValues {
+    /// The trimmed text entered for `key`; `None` if absent, blank or not text.
+    pub fn text(&self, key: &str) -> Option<&str> {
+        self.0
+            .get(key)
+            .and_then(serde_json::Value::as_str)
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+    }
+
     /// Checks that the values fit the given widgets: no unknown keys, all required values
     /// present and non-blank, and every value of the type its widget produces.
     pub fn validate(&self, widgets: &[FormWidget]) -> Result<(), FormValidationError> {

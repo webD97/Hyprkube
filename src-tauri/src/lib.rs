@@ -83,7 +83,6 @@ pub fn run() {
             frontend_commands::watch_gvk_with_presentation,
             frontend_commands::watch_namespaces,
             frontend_commands::cleanup_channel,
-            frontend_commands::discover_contexts,
             frontend_commands::delete_resource,
             frontend_commands::list_resource_presentations,
             frontend_commands::pod_exec_start_session,
@@ -111,7 +110,9 @@ pub fn run() {
             crate::kubeconfig_providers::list_kubeconfig_provider_instances,
             crate::kubeconfig_providers::add_kubeconfig_provider_instance,
             crate::kubeconfig_providers::remove_kubeconfig_provider_instance,
-            crate::kubeconfig_providers::refresh_kubeconfig_provider_instance
+            crate::kubeconfig_providers::refresh_kubeconfig_provider_instance,
+            crate::kubeconfig_providers::list_builtin_kubeconfig_sources,
+            crate::kubeconfig_providers::set_builtin_kubeconfig_source_enabled
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

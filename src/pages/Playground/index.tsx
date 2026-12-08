@@ -1,15 +1,16 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Button } from "antd";
 import ResourceContextMenu from "../../components/ResourceContextMenu";
-import discoverContextsQuery from "../../queries/discoverContexts";
+import listKubeconfigProviderInstancesQuery from "../../queries/listKubeconfigProviderInstances";
 
 export const Playground: React.FC = () => {
-    const contextSources = useSuspenseQuery({
-        ...discoverContextsQuery(),
+    const instances = useSuspenseQuery({
+        ...listKubeconfigProviderInstancesQuery(),
     });
 
-    const source = Object.keys(contextSources.data)[0];
-    const contextSource = contextSources.data[source]?.contexts?.[0];
+    const contextSource = instances.data
+        .flatMap(instance => instance.clusters)
+        .find(cluster => cluster.contextSource !== null)!.contextSource!;
 
     return (
         <div>

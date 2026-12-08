@@ -1,0 +1,22 @@
+.sources {
+    display: flex;
+    flex-direction: column;
+    gap: 1em;
+    margin-bottom: 1em;
+}
+
+.source {
+    display: flex;
+    align-items: flex-start;
+    gap: 1em;
+}
+
+.path {
+    font-size: 0.85em;
+    opacity: 0.7;
+    word-break: break-all;
+}
+
+.tag {
+    margin-inline-start: 0.5em;
+}

@@ -17,7 +17,7 @@ use crate::{
         ApiGroupSource, ClusterDiscovery, ClusterState, CompletedDiscovery, DiscoveredResource,
         InflightDiscovery,
     },
-    frontend_commands::KubeContextSource,
+    frontend_commands::{KubeContextSource, FILE_CONTEXT_SOURCE_PROVIDER},
     kubeconfig_providers::{KubeconfigProviders, CONTEXT_SOURCE_PROVIDER},
     persistence::{
         apiserver_version_cache_service::{ApiserverVersionCacheService, CachedApiserverVersion},
@@ -274,7 +274,7 @@ async fn make_client(
     let context_name = &context_source.context;
 
     let kubeconfig = match context_source.provider.as_str() {
-        "file" => Kubeconfig::read_from(&context_source.source)?,
+        FILE_CONTEXT_SOURCE_PROVIDER => Kubeconfig::read_from(&context_source.source)?,
         CONTEXT_SOURCE_PROVIDER => {
             let providers = Arc::clone(&app.state::<KubeconfigProviders>());
             providers.wait_ready().await;

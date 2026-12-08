@@ -12,6 +12,27 @@ by [Rhai](https://rhai.rs/) scripts.
 an endless list of CRDs
 - **Extensions** allow you to extend the functionality of Hyprkube in a safe and controlled manner.
 
+## Cluster sources
+Hyprkube lists every context of these kubeconfigs on the cluster overview:
+
+| Source | Location |
+|---|---|
+| `~/.kube/config` | the default kubeconfig |
+| Lens | every file in Lens' `kubeconfigs` directory inside your config directory (e.g. `~/.config/Lens/kubeconfigs`) |
+| OpenLens | the same for OpenLens |
+| Freelens | the same for Freelens |
+
+These built-in sources are always present but can be switched off via _Built-in sources…_ or the ⚙️ next to their
+heading. A source whose file or directory doesn't exist is not shown.
+
+More kubeconfigs can be added via _Add cluster from provider…_:
+
+- _Kubeconfig directory_ lists every context of every file in a directory (hidden files and subdirectories are skipped).
+- _Paste kubeconfig_ and the providers of installed extensions, see [Kubeconfig providers](#kubeconfig-providers).
+
+Files are re-read whenever the cluster overview is opened, so new contexts show up without a restart. Only the path is
+saved, never the file's content.
+
 ## Development
 Hyprkube is built on [Tauri](https://tauri.app) and [React](https://react.dev).
 Follow the official [Tauri docs](https://tauri.app/start/prerequisites/) to learn how to setup the
@@ -99,7 +120,8 @@ current-context: ${values.cluster}
 
 Provider closures are pure: besides the [form widgets](#form-widgets), only the `base64` module is available, and the
 number of operations per call is limited. A provider's `name` identifies it: saved clusters refer to their provider by name,
-so renaming a provider orphans them. If two scripts register the same name, the first one wins.
+so renaming a provider orphans them. If two scripts register the same name, the first one wins. The names of the built-in
+_Kubeconfig file_ and _Kubeconfig directory_ providers are reserved.
 
 Hyprkube ships the _Paste kubeconfig_ provider, which accepts a complete kubeconfig and lists it under _Static Kubeconfigs_. Paths inside the kubeconfig (e.g.
 `certificate-authority: ./ca.crt`) cannot be resolved because there is no file they could be relative to, so use the
